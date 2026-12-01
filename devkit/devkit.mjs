@@ -1,3 +1,6 @@
+// @license-header Original: Apache-2.0 hachimia by Buddy-Further (github.com/Buddy-Further/hachimia)
+// @modified 2026-12-02: Use fileURLToPath instead of new URL().pathname so the
+//   script resolves its own path correctly on Windows (avoids C:\C:\... ENOENT).
 // ─────────────────────────────────────────────────────────────────────
 //  devkit.mjs —— 从 Termux 官方仓库组装开发工具包（可复现、可溯源）
 //

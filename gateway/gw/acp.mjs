@@ -1,3 +1,8 @@
+// @license-header Original: Apache-2.0 hachimia by Buddy-Further (github.com/Buddy-Further/hachimia)
+// @modified 2026-12-02: Allow bridged openai-compatible model names.
+//   - Non "gemini-" model names are no longer rejected by the agent-offered
+//     model check; they are not switched on agy (it keeps its default Gemini
+//     model) and the local protocol bridge maps them to the real model.
 // ─────────────────────────────────────────────────────────────────────
 //  acp.mjs —— Antigravity CLI (`agy acp`) Agent Client Protocol (JSON-RPC 2.0) 引擎
 //
