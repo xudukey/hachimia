@@ -1,3 +1,5 @@
+<!-- @license-header Original: Apache-2.0 hachimia by Buddy-Further (github.com/Buddy-Further/hachimia)
+     @modified 2026-12-02 (hachima infinity fork): aligned to this fork's URLs and release certificate -->
 # Multi-source downloads: maintenance guide
 
 English | [中文](download-sources.zh-CN.md)

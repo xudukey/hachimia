@@ -1,3 +1,5 @@
+// @license-header Original: Apache-2.0 hachimia by Buddy-Further (github.com/Buddy-Further/hachimia)
+// @modified 2026-12-02 (hachima infinity fork): aligned to this fork's URLs and release certificate
 // apk.yml 注释过时（E02 跟进）：D 片已把 README 指纹改成实测 D3:41…，
 // apk.yml 约 100 行注释仍说“README 里还写着旧的 cccodroid 指纹（B7:03…）”。
 // EXPECT=d341… 本身是对的，不要动；只改注释与现状一致。

@@ -1,3 +1,5 @@
+// @license-header Original: Apache-2.0 hachimia by Buddy-Further (github.com/Buddy-Further/hachimia)
+// @modified 2026-12-02 (hachima infinity fork): aligned to this fork's URLs and release certificate
 // D-04 / D-07 / D-08 / D-09：文案与仓库地址残留（文件内容断言）。
 import { test } from "node:test";
 import assert from "node:assert/strict";

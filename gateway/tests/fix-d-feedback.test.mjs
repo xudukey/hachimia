@@ -1,3 +1,5 @@
+// @license-header Original: Apache-2.0 hachimia by Buddy-Further (github.com/Buddy-Further/hachimia)
+// @modified 2026-12-02 (hachima infinity fork): aligned to this fork's URLs and release certificate
 // D-01：到 GitHub 反馈必须发到本仓库 Buddy-Further/hachimia，不能发到 greyoak111/cccodroid
 import "../gw/config.mjs";   // 放最前：没走 scripts/test.mjs 就在这里拦下
 import { test } from "node:test";
