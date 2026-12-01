@@ -1,0 +1,21 @@
+# 统一换行：源码一律 LF（Android/设备端 shell 脚本用 CRLF 会直接把 if/fi 解析坏）
+* text=auto
+
+# 脚本与源码强制 LF，避免 Windows 上 core.autocrlf=true 把它们提交成 CRLF
+*.sh   text eol=lf
+*.mjs  text eol=lf
+*.js   text eol=lf
+*.json text eol=lf
+*.md   text eol=lf
+NOTICE text eol=lf
+
+# 二进制：不做换行转换
+*.so   binary
+*.apk  binary
+*.png  binary
+*.webp binary
+*.jpg  binary
+*.ico  binary
+*.ttf  binary
+*.woff binary
+*.woff2 binary
