@@ -1,5 +1,5 @@
 # hachima infinity
-
+>若软件使用 openAI 兼容端口遇到 503 时，请先填写 API 地址保存后再进入设置填写剩余部分<
 > **This is a modified fork** of [Buddy-Further/hachimia](https://github.com/Buddy-Further/hachimia) (Apache-2.0).
 > It adds a local **Gemini↔OpenAI protocol bridge** so `agy` can drive any OpenAI-compatible endpoint
 > (OpenAI, DeepSeek, Moonshot, SiliconFlow, local servers, …). See [FORK.md](FORK.md) for the full change list.
