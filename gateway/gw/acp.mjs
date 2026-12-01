@@ -825,13 +825,19 @@ export async function runAcpTurn({
       || (Array.isArray(cfgModelOpts) && cfgModelOpts.some((o) => o.value === model || o.id === model))
       || (Array.isArray(availModels) && availModels.some((m) => m.modelId === model || m.id === model));
     const modelSwitchNeeded = !!(model && (!reused || poolEntry?.model !== model));
-    if (modelSwitchNeeded && !modelOffered) {
+    // openai-compatible 桥接：用户填的是真实 OpenAI 模型名（如 XingChenAGI/Xing4.1-Preview），
+    // agy 只认内置 Gemini 模型名。这类名字不交给 agy 切换，由本地协议桥把模型映射成真实模型；
+    // agy 用它自己的默认 Gemini 模型跑，桥负责替换。仅对非 gemini- 前缀的名字生效。
+    const isBridgeModel = !!model && !/^gemini-/i.test(String(model));
+    if (modelSwitchNeeded && !modelOffered && !isBridgeModel) {
       const offered = [
         ...(Array.isArray(availModels) ? availModels.map((m) => m.modelId || m.id).filter(Boolean) : []),
         ...(Array.isArray(cfgModelOpts) ? cfgModelOpts.map((o) => o.value || o.id).filter(Boolean) : []),
       ];
       throw new Error(`[agy-acp] agent 不提供模型 ${model}（可用：${[...new Set(offered)].join(", ") || "(无)"}），无法切换`);
     }
+    // 桥接模型：不向 agy 发 set_config_option，避免被拒；init 里仍显示用户选的模型名
+    const skipAgyModelSwitch = modelSwitchNeeded && !modelOffered && isBridgeModel;
     const activeModel = model || sessModels?.currentModelId || "antigravity";
     const capsNow = buildCapabilities();
     emit({
@@ -853,7 +859,7 @@ export async function runAcpTurn({
     // 4. 可选：应用模型、思考强度与权限模式（兼容 models.availableModels 与 configOptions）
     //    模型不在清单里时上面已在 init 前抛错，这里只剩“清单没列 / 在清单里”两种情况，直接发。
     //    7.2：对照 MIG-6，禁止 .catch(()=>{}) 吞掉失败；被拒绝时发 note 并留 modelApplied=null，保留旧 poolEntry.model 以便下轮重试。
-    if (modelSwitchNeeded) {
+    if (modelSwitchNeeded && !skipAgyModelSwitch) {
       try {
         await client.request("session/set_config_option", {
           sessionId: activeSessionId,
@@ -864,6 +870,9 @@ export async function runAcpTurn({
       } catch (e) {
         emit({ type: "note", key: "acp-model-rejected", text: tz("模型「{model}」设置被 agent 拒绝（{msg}），已按默认跑。", { model, msg: String(e?.message || e) }) });
       }
+    } else if (skipAgyModelSwitch) {
+      // 桥接模型不交给 agy：保持 agy 默认 Gemini 模型，桥会把请求映射成真实模型。
+      // 不记 modelApplied，避免误标“已切换”；也不会报错。
     } else if (model && reused && poolEntry?.model === model) {
       modelApplied = model;
     }

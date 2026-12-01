@@ -1,3 +1,8 @@
+  // @license-header Original: Apache-2.0 hachimia by Buddy-Further (github.com/Buddy-Further/hachimia)
+  // @modified 2026-12-02: Added openai-compatible UI support.
+  //   - renderKeyCard: isOai branch shows cc-oanai input for OpenAI endpoint URL
+  //   - dirtyCustom: checks cc-oanai for openai-compatible provider
+  //   - save body: sends openaiBaseUrl for openai-compatible provider
   // ── 设置 ──────────────────────────────────────────────────────────
   let MODELS = [];
 
@@ -48,7 +53,7 @@
       sel.value = state.provView;
       $("provider-count").textContent = t("{n} 个", { n: state.providers.length });
       $("provider-info").textContent = t("当前在用：{name}", { name: pLabel(cur) || r.active });
-      $("provider-info").title = cur.baseUrl || "";
+      $("provider-info").title = (cur.id === "openai-compatible" ? cur.openaiBaseUrl : cur.baseUrl) || "";
       if (setOpen) renderProvCard();
     } catch (e) {
       if (!ok()) return;
@@ -662,14 +667,19 @@
   })();
 
   function renderKeyCard(box, p) {
+    const isOai = p.id === "openai-compatible";
     box.innerHTML = `<div class="sub">${esc(pLabel(p))}</div>
       ${p && p.plainHttp ? `<div class="tiny warn">${esc(t("这个地址是明文 http，密钥和对话内容会不加密地发到对方机器上；能用 https 就换成 https。"))}</div>` : ""}
-      ${p.custom ? `<input id="cc-base" placeholder="${t("端点地址，如")} https://generativelanguage.googleapis.com" value="${esc(p.baseUrl || "")}">
-        <input id="cc-model" placeholder="${t("默认模型名（必填，如 gemini-3.8-flash）")}" value="${esc(p.defaultModel || "")}">
-        <input id="cc-fast" placeholder="${t("快模型名（选填，子代理用；留空同上）")}" value="${esc(p.fastModel || "")}">
-        <input id="cc-models" placeholder="${t("模型清单地址（选填；Gemini 端点会自动探测 /v1beta/models）")}" value="${esc(p.modelsUrl || "")}">
-        <input id="cc-ctx" inputmode="numeric" placeholder="${t("上下文窗口（选填，token 数，如 1m；不知道就留空）")}" value="${p.contextWindow ? esc(String(p.contextWindow)) : ""}">
-        <textarea id="cc-more" rows="3" placeholder="${t("更多模型（选填，每行一个；名字后面可空一格写窗口，如 gemini-4-neon 1m）")}">${esc((p.extraModels || []).map((m) => m.id + (m.contextWindow ? " " + m.contextWindow : "")).join("\n"))}</textarea>` : ""}
+      ${p.custom ? (isOai
+        ? `<input id="cc-oanai" placeholder="${t("OpenAI 端点地址，如 https://api.openai.com/v1")}" value="${esc(p.openaiBaseUrl || "")}">
+           <input id="cc-model" placeholder="${t("默认模型名（必填，如 gpt-4o）")}" value="${esc(p.defaultModel || "")}">
+           <input id="cc-fast" placeholder="${t("快模型名（选填，子代理用；留空同上）")}" value="${esc(p.fastModel || "")}">`
+        : `<input id="cc-base" placeholder="${t("端点地址，如")} https://generativelanguage.googleapis.com" value="${esc(p.baseUrl || "")}">
+           <input id="cc-model" placeholder="${t("默认模型名（必填，如 gemini-3.8-flash）")}" value="${esc(p.defaultModel || "")}">
+           <input id="cc-fast" placeholder="${t("快模型名（选填，子代理用；留空同上）")}" value="${esc(p.fastModel || "")}">`)
+        + (isOai ? "" : `<input id="cc-models" placeholder="${t("模型清单地址（选填；Gemini 端点会自动探测 /v1beta/models）")}" value="${esc(p.modelsUrl || "")}">
+           <input id="cc-ctx" inputmode="numeric" placeholder="${t("上下文窗口（选填，token 数，如 1m；不知道就留空）")}" value="${p.contextWindow ? esc(String(p.contextWindow)) : ""}">
+           <textarea id="cc-more" rows="3" placeholder="${t("更多模型（选填，每行一个；名字后面可空一格写窗口，如 gemini-4-neon 1m）")}">${esc((p.extraModels || []).map((m) => m.id + (m.contextWindow ? " " + m.contextWindow : "")).join("\n"))}</textarea>`) : ""}
       <input id="pc-key" type="password" autocomplete="off"
         placeholder="${p.hasKey ? t("已保存（…{tail}），留空则不改", { tail: esc(p.keyTail) }) : t("粘贴 API Key")}">
       ${p.custom ? `<label class="tiny" style="display:flex;gap:6px;align-items:flex-start"><input id="cc-inline" type="checkbox" style="width:auto;margin:2px 0 0"${p.inlineImages ? " checked" : ""}>
@@ -682,7 +692,19 @@
       </div>
       <div class="prov-state" id="pc-result"></div>
       <div class="tiny">${p.custom
-        ? `${t("通过 <code>GOOGLE_GEMINI_BASE_URL</code> + <code>GEMINI_API_KEY</code> 驱动官方 <code>agy</code> CLI。")}
+        ? (isOai
+          ? `${t("agy 发 Gemini 协议请求，本地协议桥翻译成 OpenAI 协议转发到以下端点。")}<br>
+             ${t("支持任何 OpenAI 兼容服务（OpenAI、DeepSeek、Moonshot、本地部署等）。")}<br>
+             ${t("建议在服务商后台设置额度上限；若怀疑泄漏请及时轮换 Key。")}
+             <details class="cc-tpl"><summary>${t("示例模板（请替换为实际服务地址）")}</summary>
+               <pre style="white-space:pre-wrap;word-break:break-all;margin:6px 0;font-size:12px;line-height:1.5">OpenAI 端点: https://api.openai.com/v1
+默认模型: gpt-4o
+快模型: gpt-4o-mini</pre>
+               <div class="tiny">${t("第三方调用由你自行配置，对方可见 Key、代码与对话，请仅使用可信服务。")}
+                 <br>${t("其他 OpenAI 兼容服务填对应的 base_url，如 https://api.deepseek.com/v1、https://api.moonshot.cn/v1。")}
+               </div>
+             </details>`
+          : `${t("通过 <code>GOOGLE_GEMINI_BASE_URL</code> + <code>GEMINI_API_KEY</code> 驱动官方 <code>agy</code> CLI。")}
            <br>${t("建议在服务商后台设置额度上限；若怀疑泄漏请及时轮换 Key。")}
            <details class="cc-tpl"><summary>${t("示例模板（请替换为实际服务地址）")}</summary>
              <pre style="white-space:pre-wrap;word-break:break-all;margin:6px 0;font-size:12px;line-height:1.5">Base URL: https://proxy.example.com
@@ -691,6 +713,7 @@ Models URL: https://proxy.example.com/v1beta/models (optional)
 Context window: 1m</pre>
              <div class="tiny">${t("第三方调用由你自行配置，对方可见 Key、代码与对话，请仅使用可信服务。")}</div>
            </details>`
+          )
         : `${t("端点")} <code>${esc(p.baseUrl)}</code>${p.defaultModel ? ` · ${t("默认模型")} <code>${esc(p.defaultModel)}</code>` : ""}
            ${webUrl(p.keyUrl) ? `<br><a href="${esc(p.keyUrl)}" target="_blank" rel="noopener">${t("去官网创建 Key ↗")}</a>` : ""}
            <br>${esc(pHint(p) || t("Key 只存在本机应用私有目录，仅按需提供给 Antigravity CLI 连接对应端点。"))}
@@ -723,20 +746,26 @@ Context window: 1m</pre>
       const body = { id: p.id, apiKey: keyEl.value.trim() };
       const val = (id) => ($(id) ? $(id).value.trim() : "");
       const dirtyCustom = !!p.custom && (
-        val("cc-base") !== String(p.baseUrl || "").trim() ||
+        (isOai
+          ? val("cc-oanai") !== String(p.openaiBaseUrl || "").trim()
+          : val("cc-base") !== String(p.baseUrl || "").trim()) ||
         val("cc-model") !== String(p.defaultModel || "").trim() ||
         val("cc-fast") !== String(p.fastModel || "").trim() ||
-        val("cc-models") !== String(p.modelsUrl || "").trim() ||
-        val("cc-ctx") !== (p.contextWindow ? String(p.contextWindow) : "") ||
-        val("cc-more") !== (p.extraModels || []).map((m) => m.id + (m.contextWindow ? " " + m.contextWindow : "")).join("\n").trim() ||
+        (!isOai && val("cc-models") !== String(p.modelsUrl || "").trim()) ||
+        (!isOai && val("cc-ctx") !== (p.contextWindow ? String(p.contextWindow) : "")) ||
+        (!isOai && val("cc-more") !== (p.extraModels || []).map((m) => m.id + (m.contextWindow ? " " + m.contextWindow : "")).join("\n").trim()) ||
         !!($("cc-inline") && $("cc-inline").checked) !== !!p.inlineImages
       );
       const needSave = act === "save" || !!body.apiKey || dirtyCustom;
       if (p.custom && needSave) {
-        body.baseUrl = val("cc-base");
+        if (isOai) {
+          body.openaiBaseUrl = val("cc-oanai");
+        } else {
+          body.baseUrl = val("cc-base");
+        }
         body.defaultModel = val("cc-model");
         body.fastModel = val("cc-fast");
-        body.modelsUrl = val("cc-models");
+        if (!isOai) body.modelsUrl = val("cc-models");
         body.inlineImages = !!($("cc-inline") && $("cc-inline").checked);
         if (!body.defaultModel) return toast(t("默认模型名必填"), true);
         if (act === "save" && !body.apiKey && !p.hasKey && !dirtyCustom) {
@@ -764,8 +793,8 @@ Context window: 1m</pre>
         return toast(t("先把 API Key 粘进来再保存"), true);
       }
       const snap = () => [
-        keyEl?.value, $("cc-base")?.value, $("cc-model")?.value, $("cc-fast")?.value,
-        $("cc-models")?.value, $("cc-ctx")?.value, $("cc-more")?.value, $("cc-inline")?.checked,
+        keyEl?.value, isOai ? $("cc-oanai")?.value : $("cc-base")?.value, $("cc-model")?.value, $("cc-fast")?.value,
+        isOai ? "" : $("cc-models")?.value, isOai ? "" : $("cc-ctx")?.value, isOai ? "" : $("cc-more")?.value, $("cc-inline")?.checked,
       ];
       const submitted = snap();
       return runLocked(async () => {

@@ -1,5 +1,10 @@
 # hachimia
 
+> **This is a modified fork** of [Buddy-Further/hachimia](https://github.com/Buddy-Further/hachimia) (Apache-2.0).
+> It adds a local **Gemini↔OpenAI protocol bridge** so `agy` can drive any OpenAI-compatible endpoint
+> (OpenAI, DeepSeek, Moonshot, SiliconFlow, local servers, …). See [FORK.md](FORK.md) for the full change list.
+> Not affiliated with or endorsed by the upstream project or Google LLC.
+
 **English** · [简体中文](README.zh-CN.md) · [Discussions](https://github.com/Buddy-Further/hachimia/discussions) · [Contributing](CONTRIBUTING.md)
 
 **A development launcher that runs the official Antigravity CLI (`agy`) on Android phones.** No root, no custom ROM, no chroot / proot / VM.

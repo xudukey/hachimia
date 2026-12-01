@@ -33,6 +33,14 @@ Bundled third-party runtime components (shipped in the APK):
     and shipped as lib/arm64-v8a/libcc7zz.so — third_party/7zip/ (License.txt,
     copying.txt, unRarLicense.txt; source and build recipe in README.md)
 
+Modified fork notice:
+  This is a modified fork of hachimia (Apache-2.0) by Buddy-Further.
+  Modifications (2026-12-02):
+    - gateway/gw/openai-bridge.mjs: new local Gemini↔OpenAI protocol bridge
+    - gateway/gw/providers.mjs: openai-compatible preset, applyProvider fix
+    - gateway/web/app/09-settings.js: OpenAI endpoint UI input
+    - scripts/build.sh: Windows build adaptations
+
 Build-time-only third-party components (not shipped in the APK):
   - xz-decompress 0.2.3 (MIT) — devkit/vendor/xz-decompress
   - node-forge 1.4.0 (BSD-3-Clause OR GPL-2.0, used under BSD-3-Clause) —

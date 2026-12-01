@@ -1,3 +1,10 @@
+// @license-header Original: Apache-2.0 hachimia by Buddy-Further (github.com/Buddy-Further/hachimia)
+// @modified 2026-12-02:
+//   - Added openai-compatible provider preset with local protocol bridge
+//   - bridgeProvider(): baseUrl/modelsUrl → local bridge address
+//   - applyProvider(): reads PROVIDERS_RAW (fresh) instead of stale PROVIDERS_CFG for openaiBaseUrl
+//   - upsertProvider(): accepts openaiBaseUrl field for openai-compatible preset
+//   - providerView(): exposes openaiBaseUrl to UI
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
@@ -10,6 +17,7 @@ import { NEXT, fetchText, readJsonObj, sendJson } from "./http.mjs";
 import { readSmallFile } from "./saferead.mjs";
 import { isObj, loadState, saveState, stateUnread, writeAtomic } from "./statefile.mjs";
 import { onShutdown } from "./crashguard.mjs";
+import { startOpenAIBridge, updateBridgeConfig as updateBridgeUpstream } from "./openai-bridge.mjs";
 
 // ── 厂商配置（收敛至 Google Antigravity / Gemini）───────────────────────
 const PROVIDERS_FILE = path.join(CFG.home, "ccapp-providers.json");
@@ -107,9 +115,24 @@ const PRESETS = {
       { id: "gemini-3.1-pro", name: "Gemini 3.1 Pro", context_window: 0, input_modalities: ["text", "image"] },
     ],
   },
+  "openai-compatible": {
+    label: "OpenAI 兼容端点", labelEn: "OpenAI-compatible endpoint", group: "antigravity", custom: true, nativeModels: false, inlineImages: false,
+    authType: "gemini-api-key", authStyle: "gemini-api-key", modelsAuth: "x-goog-api-key", protocol: "gemini",
+    baseUrl: "http://127.0.0.1:0",
+    modelsUrl: "",
+    openaiBaseUrl: "https://api.openai.com/v1",
+    defaultModel: "gpt-4o", fastModel: "gpt-4o-mini",
+    hint: "通过本地协议桥接 OpenAI 兼容端点（如 OpenAI、DeepSeek、Moonshot 等），agy 发 Gemini 协议请求，桥翻译成 OpenAI 协议转发。",
+    hintEn: "Bridge to any OpenAI-compatible endpoint via a local protocol translator. agy sends Gemini-protocol requests; the bridge translates to OpenAI.",
+    fallbackModels: [
+      { id: "gpt-4o", name: "GPT-4o", context_window: 0, input_modalities: ["text"] },
+      { id: "gpt-4o-mini", name: "GPT-4o mini", context_window: 0, input_modalities: ["text"] },
+      { id: "gpt-4-turbo", name: "GPT-4 Turbo", context_window: 0, input_modalities: ["text"] },
+    ],
+  },
 };
 // 预置条目只从配置文件里取这些"属于用户"的字段；gemini-custom 额外允许编辑地址、清单地址、窗口和补充模型。
-const USER_FIELDS = ["apiKey", "apiKeyEnv", "defaultModel", "fastModel", "extraEnv", "inlineImages"];
+const USER_FIELDS = ["apiKey", "apiKeyEnv", "defaultModel", "fastModel", "extraEnv", "inlineImages", "openaiBaseUrl"];
 
 const okWindow = (n) => Number.isInteger(n) && n >= 1024 && n <= 16777216;
 export const MODEL_ID_RE = /^[^\s,\p{Cc}\p{Cf}]{1,128}$/u;
@@ -179,6 +202,11 @@ function composeProvider(id, raw) {
   }
   if (raw && Array.isArray(raw.fallbackModels) && raw.fallbackModels.length) v.fallbackModels = cleanModels(raw.fallbackModels);
   if (Array.isArray(v.fallbackModels)) v.fallbackModels = cleanModels(v.fallbackModels);
+  // openai-compatible：baseUrl 指向本地桥，openaiBaseUrl 存真实 OpenAI 端点
+  if (id === "openai-compatible") {
+    v.baseUrl = BRIDGE_URL;
+    v.modelsUrl = BRIDGE_URL + "/v1beta/models";
+  }
   return v;
 }
 
@@ -299,6 +327,16 @@ export function providersDiskCheck() {
   if (raw != null && provHash(raw) === PROV_DISK_H) return false;
   try { saveProvidersRaw(); return true; } catch (e) { log(`[厂商配置] 写回失败：${e.message}`); return false; }
 }
+// ── OpenAI 协议桥启动 ───────────────────────────────────────────────────
+// 桥在网关端口 +1 上监听，agy 把请求发到这里，桥翻译成 OpenAI 协议转发
+const BRIDGE_PORT = (CFG.port || 3000) + 1;
+const BRIDGE = startOpenAIBridge(BRIDGE_PORT);
+const BRIDGE_URL = BRIDGE.url;
+// openai-compatible 的 baseUrl 指向桥，openaiBaseUrl 存真实端点
+function bridgeProvider(p) {
+  return { ...p, baseUrl: BRIDGE_URL, modelsUrl: BRIDGE_URL + "/v1beta/models" };
+}
+
 export let PROVIDERS_CFG = loadProviders();
 // MIG-10：落盘放这里做（saveProvidersRaw 内部会再调一次 loadProviders，重入时 active 已是
 // antigravity，不会重复迁移）。
@@ -314,6 +352,7 @@ function providerView(id, v) {
     login: !!v.login, nativeModels: !!v.nativeModels,
     baseUrl: v.baseUrl || "", modelsUrl: v.modelsUrl || "", authStyle: v.authStyle || "gemini-api-key",
     protocol: v.protocol === "gemini" ? "gemini" : "",
+    openaiBaseUrl: v.openaiBaseUrl || "",
     defaultModel: v.defaultModel || null, fastModel: v.fastModel || null, inlineImages: !!v.inlineImages, contextWindow: Number(v.contextWindow) || 0,
     extraModels: v.custom ? extraModelsOf(v) : [],
     keyUrl: v.keyUrl || null, hint: v.hint || "", hintEn: v.hintEn || "",
@@ -352,7 +391,14 @@ export function upsertProvider(id, b) {
   for (const k of ["defaultModel", "fastModel"]) if (k in b) { if (str(b[k])) cur[k] = str(b[k]); else delete cur[k]; }
   if (pre.custom) {
     cur.protocol = "gemini";
-    if ("baseUrl" in b) {
+    // openai-compatible：用户填 openaiBaseUrl（真实端点），baseUrl 由 composeProvider 指向桥
+    if (id === "openai-compatible") {
+      if ("openaiBaseUrl" in b) {
+        const u = str(b.openaiBaseUrl);
+        if (u && !/^https?:\/\//.test(u)) return { error: "bad_baseUrl", message: tz("OpenAI 端点地址要以 http:// 或 https:// 开头") };
+        if (u) cur.openaiBaseUrl = u.replace(/\/+$/, ""); else delete cur.openaiBaseUrl;
+      }
+    } else if ("baseUrl" in b) {
       const u = str(b.baseUrl);
       if (u && !/^https?:\/\//.test(u)) return { error: "bad_baseUrl", message: tz("端点地址要以 http:// 或 https:// 开头") };
       if (u) cur.baseUrl = u.replace(/\/+$/, ""); else delete cur.baseUrl;
@@ -750,6 +796,17 @@ export function applyProvider() {
     try { saveSettings(); } catch (e) { log(`[厂商] 清掉旧 provider 设置失败：${e.message}`); }
   }
   PROVIDER = resolveProvider();
+  // openai-compatible：同步桥的上游配置（真实端点 + 密钥）
+  // 直接从 PROVIDERS_RAW 读最新值：PROVIDERS_CFG 是启动时构建的快照，
+  // 保存后 _raw 更新了但 _cfg 没刷新，不能用旧的
+  if (PROVIDER.id === "openai-compatible") {
+    const raw = PROVIDERS_RAW.providers["openai-compatible"] || {};
+    updateBridgeUpstream({
+      baseUrl: raw.openaiBaseUrl || PROVIDER.openaiBaseUrl || "",
+      apiKey: loadApiKey(raw) || loadApiKey(PROVIDER),
+      defaultModel: raw.defaultModel || PROVIDER.defaultModel || "",
+    });
+  }
   CFG.upstream = PROVIDER.baseUrl || BUILTIN_PROVIDER.baseUrl;
   API_KEY = loadApiKey(PROVIDER);
 }
