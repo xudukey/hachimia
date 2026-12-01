@@ -1,3 +1,5 @@
+// @license-header Original: Apache-2.0 hachimia by Buddy-Further (github.com/Buddy-Further/hachimia)
+// @modified 2026-12-02 (hachima infinity): update source REPO + release-certificate pin to this fork (hachima infinity)
 package ha.chi.mia;
 
 import android.app.Notification;
@@ -39,7 +41,7 @@ import org.json.JSONObject;
  */
 final class Updater {
     static final String TAG = "hachimia-upd";
-    static final String REPO = "Buddy-Further/hachimia";
+    static final String REPO = "xudukey/hachimia";
     /** hachimia 暂无镜像线路（cccodroid 的镜像只放 cccodroid 的文件，用不上），置空：更新只走 GitHub。
      *  将来架了镜像再填上，fetchLists / checkApp / devkitMirror 会自动启用 */
     static final String MIRROR = null;
@@ -1336,7 +1338,7 @@ final class Updater {
     }
 
     /** 发布证书（证书 DER 的 SHA-256，同 Apk.signer）。换钥匙时新旧都列上，过渡期后再删旧的 */
-    static final String[] SIGNERS = { "d341c391a825bbb730397f009f7b8254b97a00db57cae254fa14aa3a2ff45a48" };
+    static final String[] SIGNERS = { "98110729df0437109826d6f36126e368c1467b356f8525e9f1e0d7f0a2d13c15" };
     private static boolean isSha(String h) { return h != null && h.matches("[0-9a-f]{64}"); }
 
     /** 下载来的 APK 必须是本应用、同一把签名钥匙。签名不同系统本来也拒装，这里先挡住，免得弹一个必失败的确认框 */

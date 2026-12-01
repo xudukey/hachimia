@@ -29,6 +29,18 @@ In the settings UI, select "OpenAI 兼容端点" and fill in:
 
 The bridge runs on the gateway port +1 and translates automatically. No config needed on agy side.
 
+## Branding and update source
+
+- Distributed as **hachima infinity** (display name, README, in-app title). The
+  applicationId stays `ha.chi.mia` for upgrade-path / on-device-path
+  compatibility. Apache-2.0 covers code; the name/logo of upstream are not used,
+  and this fork is not affiliated with or endorsed by upstream or Google LLC.
+- The in-app **auto-updater points at this fork** (`xudukey/hachimia`) and pins
+  this fork's release certificate
+  (`98110729df0437109826d6f36126e368c1467b356f8525e9f1e0d7f0a2d13c15`).
+- Upstream **devkit/toolchain downloads keep their original pinned URLs**, so the
+  toolchain installer still works; only the app-update channel is redirected.
+
 ## Credits
 
 - Original project: [Buddy-Further/hachimia](https://github.com/Buddy-Further/hachimia) — Apache-2.0

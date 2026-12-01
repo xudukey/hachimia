@@ -1,4 +1,4 @@
-# hachimia
+# hachima infinity
 
 **简体中文** · [English](README.md) · [讨论区](https://github.com/xudukey/hachimia/discussions) · [参与开发](CONTRIBUTING.zh-CN.md)
 

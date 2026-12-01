@@ -47,6 +47,13 @@ Modified fork notice:
   Docs: README fork banner, FORK.md, this NOTICE section.
   Per-file change headers (@license-header / @modified) are present on each
   modified source file as required by Apache-2.0 section 4(b).
+  Rebranding: this fork is distributed as "hachima infinity" (display name,
+  README title, in-app title). The applicationId stays "ha.chi.mia" for
+  upgrade-path and on-device-path compatibility. No upstream logo or trademark
+  is used; not affiliated with or endorsed by the upstream project or Google LLC.
+  Update source: the in-app auto-updater and update-signature pin point at this
+  fork (xudukey/hachimia) and this fork's release certificate.
+  Upstream devkit/toolchain downloads keep their original pinned URLs.
 
 Build-time-only third-party components (not shipped in the APK):
   - xz-decompress 0.2.3 (MIT) — devkit/vendor/xz-decompress

@@ -1,3 +1,5 @@
+// @license-header Original: Apache-2.0 hachimia by Buddy-Further (github.com/Buddy-Further/hachimia)
+// @modified 2026-12-02 (hachima infinity): point the verified-record source URL to this fork
 // ── Claude Code 真机验证记录：哪些版本在 hachimia 上验过、哪些有已知问题 ─────────────────────────
 //
 // 来源：仓库 claude-code/verified.json，维护者用 scripts/verify-claude.mjs 在真机上跑、scripts/claude-verified.mjs 签名发布
@@ -14,7 +16,7 @@ import { SETTINGS } from "./settings-store.mjs";
 
 // CCAPP_CLAUDE_VERIFIED_URL：只用这一个地址（测试用）
 const SOURCES = process.env.CCAPP_CLAUDE_VERIFIED_URL ? [process.env.CCAPP_CLAUDE_VERIFIED_URL]
-  : ["https://raw.githubusercontent.com/Buddy-Further/hachimia/main/claude-code/verified.json"];
+  : ["https://raw.githubusercontent.com/xudukey/hachimia/main/claude-code/verified.json"];
 const EVERY = 3 * 3600e3;
 export const VERIFIED_CACHE = path.join(CFG.home, ".cache", "cccodroid", "claude-verified.json");
 

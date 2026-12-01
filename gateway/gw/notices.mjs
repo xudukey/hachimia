@@ -1,3 +1,5 @@
+// @license-header Original: Apache-2.0 hachimia by Buddy-Further (github.com/Buddy-Further/hachimia)
+// @modified 2026-12-02 (hachima infinity): point the signed-notices source URL to this fork
 // ── 应用内通知：维护者经 GitHub raw 推一两句话给所有用户（出了什么问题、该怎么绕、哪版修了）─────
 //
 // 来源：仓库 notices/notices.json，维护者在发布机上用组件索引那把 ed25519 钥匙签名（notices.json.sig），
@@ -16,7 +18,7 @@ import { SETTINGS } from "./settings-store.mjs";
 import { saveState, writeAtomic } from "./statefile.mjs";
 
 const SOURCES = (process.env.CCAPP_NOTICES_URL ? [process.env.CCAPP_NOTICES_URL] : [])
-  .concat(["https://raw.githubusercontent.com/Buddy-Further/hachimia/main/notices/notices.json"]);
+  .concat(["https://raw.githubusercontent.com/xudukey/hachimia/main/notices/notices.json"]);
 // 与组件索引同一把公钥（gw/components.mjs）；Claude Code 验证记录（gw/ccverified.mjs）也用它。测试（CCAPP_TEST=1）时可换成测试钥匙
 export const PUBKEY = crypto.createPublicKey(!LIVE && process.env.CCAPP_TEST_PUBKEY ? process.env.CCAPP_TEST_PUBKEY :
   "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEA4u1V3UuRVZgXwqXXQaQIBaefPf2PCGqKqvsna9Pgzzs=\n-----END PUBLIC KEY-----\n");

@@ -1,4 +1,4 @@
-# hachimia
+# hachima infinity
 
 > **This is a modified fork** of [Buddy-Further/hachimia](https://github.com/Buddy-Further/hachimia) (Apache-2.0).
 > It adds a local **Gemini↔OpenAI protocol bridge** so `agy` can drive any OpenAI-compatible endpoint
