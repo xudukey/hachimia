@@ -9,6 +9,9 @@
 //    POST /v1beta/models/:id:streamGenerateContent
 //    Auth: x-goog-api-key → Authorization: Bearer ***
 //    Guards: 503 if upstream not configured; updateConfig ignores empty values.
+//    Tool calls: Gemini functionCall/functionResponse ↔ OpenAI tool_calls / role:tool
+//    (streaming tool_calls fragments are accumulated and emitted as complete
+//    functionCall parts in the final marker).
 //
 //  agy 只认 Gemini 协议，本桥在本地监听一个端口，
 //  接收 agy 发来的 Gemini 协议请求，翻译成 OpenAI 协议转发到真实端点。
@@ -20,6 +23,7 @@
 //
 //  认证：agy 发 x-goog-api-key 头，桥换成 Authorization: Bearer 转发
 // ─────────────────────────────────────────────────────────────────────
+import crypto from "node:crypto";
 import http from "node:http";
 
 let cfg = { baseUrl: "", apiKey: "", defaultModel: "" };
@@ -209,6 +213,7 @@ async function forwardStream(res, upstreamUrl, openaiReq) {
   let fullText = "";
   let finishReason = "STOP";
   let usage = null;
+  let toolCalls = [];   // OpenAI 流式 tool_calls 碎片（按 index 累积，流结束才拼成完整 functionCall）
 
   try {
     while (true) {
@@ -231,6 +236,15 @@ async function forwardStream(res, upstreamUrl, openaiReq) {
         // 收集完整文本
         const delta = chunk.choices?.[0]?.delta?.content || "";
         if (delta) fullText += delta;
+
+        // tool_calls 碎片按 index 累积：Gemini 只要完整的 functionCall，半截参数不能发
+        for (const tc of chunk.choices?.[0]?.delta?.tool_calls || []) {
+          const k = tc.index ?? 0;
+          const slot = toolCalls[k] || (toolCalls[k] = { id: "", name: "", args: "" });
+          if (tc.id) slot.id = tc.id;
+          if (tc.function?.name) slot.name = tc.function.name;
+          if (tc.function?.arguments) slot.args += tc.function.arguments;
+        }
 
         if (chunk.choices?.[0]?.finish_reason) {
           finishReason = mapFinishReason(chunk.choices[0].finish_reason);
@@ -259,21 +273,26 @@ async function forwardStream(res, upstreamUrl, openaiReq) {
       }
     }
 
-    // 发送结束标记
-    if (fullText) {
-      res.write(`data: ${JSON.stringify({
-        candidates: [{
-          content: { parts: [{ text: "" }], role: "model" },
-          finishReason: finishReason,
-          index: 0,
-        }],
-        usageMetadata: usage ? {
-          promptTokenCount: usage.prompt_tokens || 0,
-          candidatesTokenCount: usage.completion_tokens || 0,
-          totalTokenCount: usage.total_tokens || 0,
-        } : undefined,
-      })}\n\n`);
+    // 发送结束标记（无条件发出：纯工具调用响应没有文本，不发结束块 agy 会一直等流结束）
+    const finParts = [];
+    if (fullText) finParts.push({ text: fullText });
+    for (const tc of toolCalls) {
+      let args = {};
+      if (tc.args) { try { args = JSON.parse(tc.args); } catch { args = {}; } }
+      finParts.push({ functionCall: { name: tc.name || "", args } });
     }
+    res.write(`data: ${JSON.stringify({
+      candidates: [{
+        content: { parts: finParts, role: "model" },
+        finishReason: finishReason,
+        index: 0,
+      }],
+      usageMetadata: usage ? {
+        promptTokenCount: usage.prompt_tokens || 0,
+        candidatesTokenCount: usage.completion_tokens || 0,
+        totalTokenCount: usage.total_tokens || 0,
+      } : undefined,
+    })}\n\n`);
 
     res.end();
   } catch (e) {
@@ -287,14 +306,44 @@ async function forwardStream(res, upstreamUrl, openaiReq) {
 function geminiToOpenAI(geminiReq, modelId, isStream) {
   const messages = [];
 
-  // Gemini contents → OpenAI messages
-  if (Array.isArray(geminiReq.contents)) {
-    for (const c of geminiReq.contents) {
-      const text = extractText(c);
-      messages.push({
-        role: c.role === "model" ? "assistant" : "user",
-        content: text,
+  // Gemini contents → OpenAI messages（含 functionCall / functionResponse 工具往返翻译）
+  // Gemini 的 functionResponse 只有 name、没有 call id：靠名字与未消费的 assistant tool_calls 匹配
+  const openCalls = [];
+  const matchToolId = (name) => {
+    for (let i = openCalls.length - 1; i >= 0; i--) {
+      if (openCalls[i].name === name) return openCalls.splice(i, 1)[0].id;
+    }
+    return genToolCallId(name, null);
+  };
+
+  for (const c of Array.isArray(geminiReq.contents) ? geminiReq.contents : []) {
+    if (!c || typeof c !== "object") continue;
+    const parts = Array.isArray(c.parts) ? c.parts : [];
+    const text = parts.filter((p) => p && typeof p.text === "string" && p.text).map((p) => p.text).join("");
+    const calls = parts.filter((p) => p && p.functionCall).map((p) => p.functionCall);
+    const responses = parts.filter((p) => p && p.functionResponse).map((p) => p.functionResponse);
+
+    if (c.role === "model") {
+      const toolCalls = calls.map((fc, i) => {
+        const id = genToolCallId(fc.name || `f${i}`, fc.args);
+        openCalls.push({ id, name: fc.name || "" });
+        let args;
+        try { args = fc.args && typeof fc.args === "object" ? fc.args : {}; } catch { args = {}; }
+        return { id, type: "function", function: { name: fc.name || "", arguments: JSON.stringify(args) } };
       });
+      if (!toolCalls.length && !text) continue;
+      const msg = { role: "assistant", content: text || null };
+      if (toolCalls.length) msg.tool_calls = toolCalls;
+      messages.push(msg);
+    } else {
+      if (text) messages.push({ role: "user", content: text });
+      for (const fr of responses) {
+        let resp = fr.response;
+        if (typeof resp !== "string") {
+          try { resp = JSON.stringify(resp ?? {}); } catch { resp = String(resp ?? ""); }
+        }
+        messages.push({ role: "tool", tool_call_id: matchToolId(fr.name || ""), content: resp });
+      }
     }
   }
 
@@ -320,16 +369,48 @@ function geminiToOpenAI(geminiReq, modelId, isStream) {
   if (genConfig.topK != null) openaiReq.top_k = genConfig.topK;
   if (genConfig.stopSequences) openaiReq.stop = genConfig.stopSequences;
 
+  // tools：Gemini functionDeclarations → OpenAI tools（工具定义也要翻译，模型才知道能调什么）
+  const tools = [];
+  for (const t of Array.isArray(geminiReq.tools) ? geminiReq.tools : []) {
+    for (const f of Array.isArray(t && t.functionDeclarations) ? t.functionDeclarations : []) {
+      tools.push({
+        type: "function",
+        function: {
+          name: f.name || "",
+          description: f.description || "",
+          parameters: f.parameters && typeof f.parameters === "object" ? f.parameters : { type: "object", properties: {} },
+        },
+      });
+    }
+  }
+  if (tools.length) openaiReq.tools = tools;
+
   return openaiReq;
+}
+
+// 工具调用的稳定 id：Gemini 没有 call id，由 name+args 哈希生成（同一调用在下一轮 functionResponse 里可复现）
+function genToolCallId(name, args) {
+  const h = crypto.createHash("sha1").update(`${name}|${JSON.stringify(args ?? {})}`).digest("hex");
+  return `call_${h.slice(0, 10)}`;
 }
 
 function openAIToGemini(openaiResp) {
   const choice = openaiResp.choices?.[0];
-  const text = choice?.message?.content || "";
+  const msg = choice?.message || {};
+  // OpenAI 的 tool_calls → Gemini functionCall parts（模型发起工具调用时走这里）
+  const parts = [];
+  if (typeof msg.content === "string" && msg.content) parts.push({ text: msg.content });
+  for (const tc of Array.isArray(msg.tool_calls) ? msg.tool_calls : []) {
+    let args = {};
+    if (tc?.function?.arguments) {
+      try { args = JSON.parse(tc.function.arguments); } catch { args = {}; }
+    }
+    parts.push({ functionCall: { name: tc?.function?.name || "", args } });
+  }
 
   const candidates = [{
     content: {
-      parts: text ? [{ text }] : [],
+      parts: parts.length ? parts : [],
       role: "model",
     },
     finishReason: choice?.finish_reason ? mapFinishReason(choice.finish_reason) : "STOP",
@@ -389,3 +470,7 @@ function readBody(req) {
     req.on("error", reject);
   });
 }
+
+// 只给测试用：翻译函数导出（gateway/tests/openai-bridge.test.mjs）
+export const _bridgeTest = { geminiToOpenAI, openAIToGemini, mapFinishReason };
+export const stopOpenAIBridge = stop;

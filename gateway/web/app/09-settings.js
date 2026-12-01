@@ -756,6 +756,26 @@ Context window: 1m</pre>
         (!isOai && val("cc-more") !== (p.extraModels || []).map((m) => m.id + (m.contextWindow ? " " + m.contextWindow : "")).join("\n").trim()) ||
         !!($("cc-inline") && $("cc-inline").checked) !== !!p.inlineImages
       );
+      // openai-compatible：测试不落盘——拿表单当前填写的地址/Key/模型直接验证真实端点，
+      // 不再走「先保存（要填地址）再回来填 Key 测试」的绕路流程（用户反馈 503 问题）
+      if (act === "test" && p.id === "openai-compatible") {
+        const oaiUrl = val("cc-oanai");
+        if (!oaiUrl) return toast(t("OpenAI 端点地址必填（如 https://api.siliconflow.cn/v1），先填地址再测试"), true);
+        const typedKey = keyEl && keyEl.value ? keyEl.value : "";
+        return runLocked(async () => {
+          const r = await post("/api/providers/test", {
+            id: p.id, openaiBaseUrl: oaiUrl,
+            defaultModel: val("cc-model") || null,
+            previewKey: typedKey || null,
+          }).catch((e) => ({ ok: false, message: e.message }));
+          const el = $("pc-result");
+          if (el) {
+            el.className = "prov-state " + (r.ok ? "ok" : "err");
+            el.textContent = (r.ok ? "✓ " : "✗ ") + r.message;
+          }
+          if (r.ok) toast(t("连接正常；点「保存」写入配置后即可使用"));
+        });
+      }
       const needSave = act === "save" || !!body.apiKey || dirtyCustom;
       if (p.custom && needSave) {
         if (isOai) {

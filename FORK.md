@@ -29,6 +29,17 @@ In the settings UI, select "OpenAI 兼容端点" and fill in:
 
 The bridge runs on the gateway port +1 and translates automatically. No config needed on agy side.
 
+### Tool calls and form-based testing
+
+- `openai-bridge.mjs`: translates Gemini `functionCall`/`functionResponse` ↔ OpenAI `tool_calls` / `role: "tool"` messages
+  (deterministic call ids from name+args; streaming `tool_calls` fragments accumulated into complete
+  `functionCall` parts; the final stream marker is always emitted so agy sees a finishReason
+  even when the response is tool-only). Also maps Gemini `tools[].functionDeclarations` → OpenAI `tools`.
+- `providers.mjs` `/api/providers/test` accepts form preview values (`openaiBaseUrl` / `previewKey` / `defaultModel`):
+  tests the typed config directly against the real OpenAI endpoint without saving first.
+- Settings UI: the Test button on the OpenAI-compatible card validates what you typed
+  (endpoint URL required, inline ✓/✗ result) — no more "fill address, save, come back, fill the rest" flow.
+
 ## Branding and update source
 
 - Distributed as **hachima infinity** (display name, README, in-app title). The
