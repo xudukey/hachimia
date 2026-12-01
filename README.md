@@ -217,7 +217,7 @@ node devkit/devkit.mjs build --target ha.chi.mia   # build the toolchain (CI can
 
 To build on your own machine, install JDK 17, Node.js, the Android SDK (build-tools and a platform) and the NDK, then set the environment variables described at the top of `build.sh`. `apk.yml` is a working example. The script's default tool paths point at the author's Android tablet.
 
-Release signing certificate SHA-256: `D3:41:C3:91:A8:25:BB:B7:30:39:7F:00:9F:7B:82:54:B9:7A:00:DB:57:CA:E2:54:FA:14:AA:3A:2F:F4:5A:48`.
+Release signing certificate SHA-256: `98:11:07:29:DF:04:37:10:98:26:D6:F3:61:26:E3:68:C1:46:7B:35:6F:85:25:E9:F1:E0:D7:F0:A2:D1:3C:15`.
 
 The toolchain is built and published by GitHub Actions: push a tag like `devkit-YYYY.MM.DD` (see [.github/workflows/devkit.yml](.github/workflows/devkit.yml)).
 Which toolchain version the app downloads is set in [devkit-sources.txt](devkit-sources.txt). The size and SHA-256 of that version live in [devkit-pin.json](devkit-pin.json), which ships inside the APK: the first install (from GitHub, or a local file) and the check on local files both trust it rather than the download source. It also pins the SHA-256 of the lock file `devkit.lock.json` itself, which `build.sh` checks before extracting the glibc loader instead of relying on HTTPS alone. When you switch versions, edit the former, run `node scripts/pin-devkit.mjs "$(head -1 devkit-sources.txt)" devkit-pin.json`, and commit both; `build.sh` checks that they match.

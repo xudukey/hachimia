@@ -43,7 +43,7 @@ Some optional components also download upstream assets on first run (for example
 ### 2. APK updates
 
 - Release metadata comes from the GitHub Releases API for `Buddy-Further/hachimia`.
-- Android enforces the APK signing certificate (`D3:41:C3:91:A8:25:BB:B7:30:39:7F:00:9F:7B:82:54:B9:7A:00:DB:57:CA:E2:54:FA:14:AA:3A:2F:F4:5A:48`), and `Updater.java` checks the APK's SHA-256 before offering installation.
+- Android enforces the APK signing certificate (`98:11:07:29:DF:04:37:10:98:26:D6:F3:61:26:E3:68:C1:46:7B:35:6F:85:25:E9:F1:E0:D7:F0:A2:D1:3C:15`), and `Updater.java` checks the APK's SHA-256 before offering installation.
 - Local testing can override the feed URL via `home/.config/cccodroid/update-feed`.
 
 ### 3. Antigravity CLI (`agy`)

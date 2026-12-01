@@ -43,7 +43,7 @@ hachimia 从网络获取五类资源。这份文档写清楚每一类从哪下�
 ### 2. APK 更新
 
 - 发布列表取自 `Buddy-Further/hachimia` 的 GitHub Releases API。
-- 安装由 Android 按发布签名证书把关（`D3:41:C3:91:A8:25:BB:B7:30:39:7F:00:9F:7B:82:54:B9:7A:00:DB:57:CA:E2:54:FA:14:AA:3A:2F:F4:5A:48`），`Updater.java` 在提示安装前还会核对 APK 的 SHA-256。
+- 安装由 Android 按发布签名证书把关（`98:11:07:29:DF:04:37:10:98:26:D6:F3:61:26:E3:68:C1:46:7B:35:6F:85:25:E9:F1:E0:D7:F0:A2:D1:3C:15`），`Updater.java` 在提示安装前还会核对 APK 的 SHA-256。
 - 本地测试可通过 `home/.config/cccodroid/update-feed` 覆盖发布列表地址。
 
 ### 3. Antigravity CLI（`agy`）

@@ -23,12 +23,12 @@ async function serve(route) {
   };
 }
 
-test("D-01 issue-draft URL 指向本仓库 Buddy-Further/hachimia", async (t) => {
+test("D-01 issue-draft URL 指向本 fork xudukey/hachimia", async (t) => {
   const { srv, call } = await serve(routeFeedback);
   t.after(() => srv.close());
   const r = await call("/api/issue-draft");
   assert.equal(r.status, 200, JSON.stringify(r.body));
-  assert.ok(String(r.body.url).startsWith("https://github.com/Buddy-Further/hachimia/issues/new?"),
+  assert.ok(String(r.body.url).startsWith("https://github.com/xudukey/hachimia/issues/new?"),
     "实际 URL: " + r.body.url);
   assert.doesNotMatch(String(r.body.url), /greyoak111\/cccodroid/);
 });

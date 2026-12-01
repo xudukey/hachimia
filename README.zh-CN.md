@@ -212,7 +212,7 @@ node devkit/devkit.mjs build --target ha.chi.mia   # 构建工具链（CI 也能
 
 要在自己机器上构建，装好 JDK 17、Node.js、Android SDK（build-tools 和一个 platform）和 NDK，再按 `build.sh` 开头的说明设置环境变量。`apk.yml` 就是个能跑的例子。脚本默认的工具路径指向作者的安卓平板。
 
-正式版的签名证书 SHA-256：`D3:41:C3:91:A8:25:BB:B7:30:39:7F:00:9F:7B:82:54:B9:7A:00:DB:57:CA:E2:54:FA:14:AA:3A:2F:F4:5A:48`。
+正式版的签名证书 SHA-256：`98:11:07:29:DF:04:37:10:98:26:D6:F3:61:26:E3:68:C1:46:7B:35:6F:85:25:E9:F1:E0:D7:F0:A2:D1:3C:15`。
 
 工具链由 GitHub Actions 构建发布：推一个 `devkit-YYYY.MM.DD` 这样的 tag（见 [.github/workflows/devkit.yml](.github/workflows/devkit.yml)）。
 应用下载哪个版本的工具链由 [devkit-sources.txt](devkit-sources.txt) 定。那个版本的大小和 SHA-256 在 [devkit-pin.json](devkit-pin.json) 里，随 APK 一起发：首次安装（从 GitHub 或本地文件）和本地文件核对都信它，不信下载来源。它还钉了锁文件 `devkit.lock.json` 本身的 SHA-256，`build.sh` 在解开 glibc 加载器之前会先核对它，而不是只信 HTTPS。换版本时改前者，跑 `node scripts/pin-devkit.mjs "$(head -1 devkit-sources.txt)" devkit-pin.json`，两个一起提交；`build.sh` 会检查它们是否一致。

@@ -37,15 +37,15 @@ for (const f of ["README.md", "README.zh-CN.md"]) {
     assert.doesNotMatch(s, /downloads\.claude\.ai/);
     assert.match(s, /Buddy-Further\/hachimia/);
     assert.match(s, /hachimia\.apk/);
-    assert.match(s, /D3:41:C3:91:A8:25:BB:B7:30:39:7F:00:9F:7B:82:54:B9:7A:00:DB:57:CA:E2:54:FA:14:AA:3A:2F:F4:5A:48/);
+    assert.match(s, /98:11:07:29:DF:04:37:10:98:26:D6:F3:61:26:E3:68:C1:46:7B:35:6F:85:25:E9:F1:E0:D7:F0:A2:D1:3C:15/);
     assert.doesNotMatch(s, /B7:03:61:59/);
   });
 }
-test("D-07 README 标题与下载链接指向 hachimia", () => {
-  assert.match(read("README.md"), /^# hachimia/m);
-  assert.match(read("README.md"), /github\.com\/Buddy-Further\/hachimia\/releases\/latest\/download\/hachimia\.apk/);
-  assert.match(read("README.zh-CN.md"), /^# hachimia/m);
-  assert.match(read("README.zh-CN.md"), /github\.com\/Buddy-Further\/hachimia\/releases\/latest\/download\/hachimia\.apk/);
+test("D-07 README 标题与下载链接指向本 fork", () => {
+  assert.match(read("README.md"), /^# hachima/m);
+  assert.match(read("README.md"), /github\.com\/xudukey\/hachimia\/releases\/latest\/download\/hachimia\.apk/);
+  assert.match(read("README.zh-CN.md"), /^# hachima/m);
+  assert.match(read("README.zh-CN.md"), /github\.com\/xudukey\/hachimia\/releases\/latest\/download\/hachimia\.apk/);
 });
 
 // ── D-08：仓库地址 greyoak111/hachimia → Buddy-Further/hachimia ──

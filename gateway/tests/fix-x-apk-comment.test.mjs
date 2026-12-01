@@ -13,10 +13,10 @@ const readme = fs.readFileSync(path.join(ROOT, "README.md"), "utf8");
 
 test("apk.yml：注释不得再说 README 是旧指纹，EXPECT 保持实测值", () => {
   assert.ok(!yml.includes("B7:03"), "注释里不得再提旧的 B7:03 指纹");
-  assert.ok(yml.includes("EXPECT=d341c391a825bbb730397f009f7b8254b97a00db57cae254fa14aa3a2ff45a48"),
+  assert.ok(yml.includes("EXPECT=98110729df0437109826d6f36126e368c1467b356f8525e9f1e0d7f0a2d13c15"),
     "EXPECT 本身是对的，不得改动");
-  // README 指纹与 EXPECT 是同一张证书：去掉冒号比对
-  const readmeFp = (readme.match(/D3:41(?::[0-9A-F]{2})+/i) || [""])[0].replace(/:/g, "").toLowerCase();
-  assert.equal(readmeFp, "d341c391a825bbb730397f009f7b8254b97a00db57cae254fa14aa3a2ff45a48",
+  // README 指纹与 EXPECT 是同一张证书：去掉冒号比对（通用匹配任意冒号分隔的证书指纹）
+  const readmeFp = (readme.match(/(?:[0-9A-F]{2}:){15,}[0-9A-F]{2}/i) || [""])[0].replace(/:/g, "").toLowerCase();
+  assert.equal(readmeFp, "98110729df0437109826d6f36126e368c1467b356f8525e9f1e0d7f0a2d13c15",
     "README 指纹应与 EXPECT 一致");
 });

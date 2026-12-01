@@ -3,7 +3,7 @@
 // ── 应用内通知：维护者经 GitHub raw 推一两句话给所有用户（出了什么问题、该怎么绕、哪版修了）─────
 //
 // 来源：仓库 notices/notices.json，维护者在发布机上用组件索引那把 ed25519 钥匙签名（notices.json.sig），
-// App 直接从 https://raw.githubusercontent.com/Buddy-Further/hachimia/main/notices/notices.json 取，
+// App 直接从 https://raw.githubusercontent.com/xudukey/hachimia/main/notices/notices.json 取，
 // 只认签名对得上的那份 —— 仓库被人改了也推不出假通知。
 // 内容只当纯文本显示；链接只认 https。按 App 版本范围（minVer / maxVer）和有效期（from / until）筛选，
 // 「知道了」记在 home/.config/cccodroid/notices-seen.json，同一条不再显示。
