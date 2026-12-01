@@ -13,10 +13,12 @@ agy → Gemini protocol → openai-bridge.mjs → OpenAI protocol → real endpo
 ```
 
 **Files changed:**
-- `gateway/gw/openai-bridge.mjs` (new) — Local HTTP server translating Gemini↔OpenAI protocol
+- `gateway/gw/openai-bridge.mjs` (new) — Local HTTP server translating Gemini↔OpenAI protocol (models list, generateContent, streamGenerateContent; maps the agy model name to the configured real model)
 - `gateway/gw/providers.mjs` — Added `openai-compatible` preset, bridge config sync, `applyProvider` reads `PROVIDERS_RAW` (fresh value after save)
-- `gateway/web/app/09-settings.js` — UI input for OpenAI endpoint URL
-- `scripts/build.sh` — Windows build support (classpath separator, zip→Python, native lib path prefix)
+- `gateway/gw/acp.mjs` — Accepts bridged non-`gemini-` model names without error (agy keeps its default Gemini model; the bridge substitutes the real one)
+- `gateway/web/app/09-settings.js` — UI input for OpenAI endpoint URL + model fields
+- `devkit/devkit.mjs` — `fileURLToPath` fix (cross-platform path resolution)
+- `scripts/build.sh` — Windows/git-bash build support (portable `ROOT` via `cygpath`, `;` classpath, zip→Python, native lib path prefix)
 
 ### Configuration
 
