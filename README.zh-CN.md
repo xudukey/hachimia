@@ -1,17 +1,17 @@
 # hachimia
 
-**简体中文** · [English](README.md) · [讨论区](https://github.com/Buddy-Further/hachimia/discussions) · [参与开发](CONTRIBUTING.zh-CN.md)
+**简体中文** · [English](README.md) · [讨论区](https://github.com/xudukey/hachimia/discussions) · [参与开发](CONTRIBUTING.zh-CN.md)
 
 **在安卓手机上运行官方 Antigravity CLI（`agy`）的开发启动台。** 免 Root、免定制 ROM、免 chroot / proot / 虚拟机。
 
-[![Release](https://img.shields.io/github/v/release/Buddy-Further/hachimia?color=4285f4&label=release)](https://github.com/Buddy-Further/hachimia/releases/latest)
-[![Downloads](https://img.shields.io/github/downloads/Buddy-Further/hachimia/total?color=4285f4)](https://github.com/Buddy-Further/hachimia/releases)
-[![Stars](https://img.shields.io/github/stars/Buddy-Further/hachimia?color=4285f4)](https://github.com/Buddy-Further/hachimia/stargazers)
+[![Release](https://img.shields.io/github/v/release/xudukey/hachimia?color=4285f4&label=release)](https://github.com/xudukey/hachimia/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/xudukey/hachimia/total?color=4285f4)](https://github.com/xudukey/hachimia/releases)
+[![Stars](https://img.shields.io/github/stars/xudukey/hachimia?color=4285f4)](https://github.com/xudukey/hachimia/stargazers)
 ![Android 8.0+](https://img.shields.io/badge/Android-8.0%2B-3ddc84)
-[![License](https://img.shields.io/github/license/Buddy-Further/hachimia)](LICENSE)
+[![License](https://img.shields.io/github/license/xudukey/hachimia)](LICENSE)
 
 <p align="center">
-  <a href="https://github.com/Buddy-Further/hachimia/releases/latest/download/hachimia.apk"><b>下载 APK</b></a>
+  <a href="https://github.com/xudukey/hachimia/releases/latest/download/hachimia.apk"><b>下载 APK</b></a>
   &nbsp;·&nbsp; <a href="#安装">安装指南</a>
 </p>
 
@@ -101,7 +101,7 @@ hachimia 把执行拿回你自己的设备：云端只做模型推理，代码�
 
 ## 安装
 
-1. 从 [Releases](https://github.com/Buddy-Further/hachimia/releases) 下载 `hachimia.apk` 并安装。如果安卓说不兼容装不上，就用同一个发布里的 `hachimia-36.apk`（targetSdk 36，功能一样；两个的区别见应用内帮助的“更新与修复”）。
+1. 从 [Releases](https://github.com/xudukey/hachimia/releases) 下载 `hachimia.apk` 并安装。如果安卓说不兼容装不上，就用同一个发布里的 `hachimia-36.apk`（targetSdk 36，功能一样；两个的区别见应用内帮助的“更新与修复”）。
 2. 打开应用。首次启动会自动：
    - 下载工具链：先选模块，基础必选，命令行工具和 C/C++ 编译器默认勾上，总共约 350 MB（全部模块约 740 MB）；可续传、验 sha256 再解开；
    - 从 Google 官方渠道下载 Antigravity CLI。
@@ -120,7 +120,7 @@ hachimia 把执行拿回你自己的设备：云端只做模型推理，代码�
 
 ## 交流与参与
 
-- **提问、想法、机型报告**：[GitHub Discussions](https://github.com/Buddy-Further/hachimia/discussions)，中文或英文都行。还有个中文 QQ 交流群，1062538743。
+- **提问、想法、机型报告**：[GitHub Discussions](https://github.com/xudukey/hachimia/discussions)，中文或英文都行。还有个中文 QQ 交流群，1062538743。
 - **报 bug**：在应用里点设置 → 到 GitHub 反馈，机型和自检结果会自动带上。
 
 **日常维护基本还是一个人，另有几位社区成员帮忙测试、审代码和红队测试，非常需要帮手。** 机型报告、译文校对、组件配方、文档和代码都欢迎，不会写代码也能帮忙。参与方式见 [贡献指南](CONTRIBUTING.zh-CN.md)。

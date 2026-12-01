@@ -5,18 +5,18 @@
 > (OpenAI, DeepSeek, Moonshot, SiliconFlow, local servers, …). See [FORK.md](FORK.md) for the full change list.
 > Not affiliated with or endorsed by the upstream project or Google LLC.
 
-**English** · [简体中文](README.zh-CN.md) · [Discussions](https://github.com/Buddy-Further/hachimia/discussions) · [Contributing](CONTRIBUTING.md)
+**English** · [简体中文](README.zh-CN.md) · [Discussions](https://github.com/xudukey/hachimia/discussions) · [Contributing](CONTRIBUTING.md)
 
 **A development launcher that runs the official Antigravity CLI (`agy`) on Android phones.** No root, no custom ROM, no chroot / proot / VM.
 
-[![Release](https://img.shields.io/github/v/release/Buddy-Further/hachimia?color=4285f4&label=release)](https://github.com/Buddy-Further/hachimia/releases/latest)
-[![Downloads](https://img.shields.io/github/downloads/Buddy-Further/hachimia/total?color=4285f4)](https://github.com/Buddy-Further/hachimia/releases)
-[![Stars](https://img.shields.io/github/stars/Buddy-Further/hachimia?color=4285f4)](https://github.com/Buddy-Further/hachimia/stargazers)
+[![Release](https://img.shields.io/github/v/release/xudukey/hachimia?color=4285f4&label=release)](https://github.com/xudukey/hachimia/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/xudukey/hachimia/total?color=4285f4)](https://github.com/xudukey/hachimia/releases)
+[![Stars](https://img.shields.io/github/stars/xudukey/hachimia?color=4285f4)](https://github.com/xudukey/hachimia/stargazers)
 ![Android 8.0+](https://img.shields.io/badge/Android-8.0%2B-3ddc84)
-[![License](https://img.shields.io/github/license/Buddy-Further/hachimia)](LICENSE)
+[![License](https://img.shields.io/github/license/xudukey/hachimia)](LICENSE)
 
 <p align="center">
-  <a href="https://github.com/Buddy-Further/hachimia/releases/latest/download/hachimia.apk"><b>Download the APK</b></a>
+  <a href="https://github.com/xudukey/hachimia/releases/latest/download/hachimia.apk"><b>Download the APK</b></a>
   &nbsp;·&nbsp; <a href="#install">Install guide</a>
 </p>
 
@@ -106,7 +106,7 @@ See **[Design philosophy](docs/design-philosophy.md)**.
 
 ## Install
 
-1. Download `hachimia.apk` from [Releases](https://github.com/Buddy-Further/hachimia/releases) and install it. If Android says it isn’t compatible and won’t install it, use `hachimia-36.apk` from the same release instead (targets SDK 36, same features; see “Updates and repair” in the in-app help for how the two differ).
+1. Download `hachimia.apk` from [Releases](https://github.com/xudukey/hachimia/releases) and install it. If Android says it isn’t compatible and won’t install it, use `hachimia-36.apk` from the same release instead (targets SDK 36, same features; see “Updates and repair” in the in-app help for how the two differ).
 2. Open the app. The first launch automatically:
    - downloads the toolchain: you pick modules first; the base is required, and the command-line tools and C/C++ compilers are ticked by default, about 350 MB in total (all modules about 740 MB); resumable, sha256-verified, then unpacked;
    - downloads Antigravity CLI from Google's official channel.
@@ -125,7 +125,7 @@ Versions with a suffix (such as `v0.2.0-rc1`) are pre-releases. In-app updates o
 
 ## Community and contributing
 
-- **Questions, ideas, device reports**: [GitHub Discussions](https://github.com/Buddy-Further/hachimia/discussions), in English or Chinese. There is also a Chinese-speaking QQ group, 1062538743.
+- **Questions, ideas, device reports**: [GitHub Discussions](https://github.com/xudukey/hachimia/discussions), in English or Chinese. There is also a Chinese-speaking QQ group, 1062538743.
 - **Bugs**: in the app, tap Settings → Report on GitHub; your device and self-test results are filled in for you.
 
 **Day-to-day maintenance is still mostly one person, with a few community members testing, reviewing and red-teaming, so help is very welcome.** Device reports, translation fixes, component recipes, docs and code are all welcome, and you can help without writing code. See the [contributing guide](CONTRIBUTING.md).
