@@ -506,19 +506,10 @@ function redactKey(s, key) {
   const t = String(s == null ? "" : s);
   return key && key.length >= 8 ? t.split(key).join("…") : t;
 }
-export async function testProvider(id, b) {
+export async function testProvider(id) {
   const v = PROVIDERS_CFG.providers[id];
   if (!v) return { ok: false, message: tz("没有这家厂商") };
   if (v.login) return { ok: false, message: tz("账户登录不用测密钥，看登录状态即可") };
-  // openai-compatible 表单预览：直接验证用户当前填写的 OpenAI 端点/Key/模型，
-  // 不经过本地桥、不落盘——免得「先填地址保存、再回来填 Key 测试」的绕路流程
-  if (id === "openai-compatible" && b && (b.openaiBaseUrl || b.previewKey)) {
-    return testOpenAIEndpoint(
-      String(b.openaiBaseUrl || "").trim().replace(/\/+$/, ""),
-      String(b.previewKey || v.apiKey || "").trim(),
-      String(b.defaultModel || v.defaultModel || "").trim() || null,
-    );
-  }
   const key = String(v.apiKey || "").trim();
   if (!key) return { ok: false, message: tz("还没填密钥") };
   const auth = { "x-goog-api-key": key };
@@ -579,51 +570,6 @@ export async function testProvider(id, b) {
     }
     let msg = text.slice(0, 200);
     try { const j = JSON.parse(text); msg = j.error?.message || j.message || j.msg || msg; } catch {}
-    msg = redactKey(String(msg == null ? "" : msg), key).slice(0, 200);
-    return {
-      ok: false,
-      status: r.status,
-      message: r.status === 401
-        ? tz("密钥无效或与线路不匹配：{msg}", { msg })
-        : r.status === 403
-          ? tz("服务器拒绝访问（403）：可能是地区、网络或防火墙限制，不一定是密钥问题：{msg}", { msg })
-          : `HTTP ${r.status}：${msg}`,
-    };
-  } catch (e) {
-    return { ok: false, message: tz("连不上：{err}", { err: redactKey(e.message, key) }) };
-  }
-}
-
-/** OpenAI 端点的直连测试（表单预览用）：GET /models；清单接口没有就试发一条 max_tokens=1 的消息 */
-async function testOpenAIEndpoint(base, key, model) {
-  if (!key) return { ok: false, message: tz("还没有 API Key，无法测试") };
-  if (!base) return { ok: false, message: tz("先填 OpenAI 端点地址") };
-  const auth = { Authorization: `Bearer ${key}` };
-  let viaModels = true, r;
-  try {
-    r = await fetchKeyed(`${base}/models`, { headers: auth, signal: AbortSignal.timeout(15000) });
-    if (r.status === 404 || r.status === 405) {
-      try { await r.body?.cancel(); } catch {}
-      viaModels = false;
-      r = await fetchKeyed(`${base}/chat/completions`, {
-        method: "POST", headers: { ...auth, "content-type": "application/json" },
-        signal: AbortSignal.timeout(30000),
-        body: JSON.stringify({ model: model || "gpt-4o", messages: [{ role: "user", content: "hi" }], max_tokens: 1 }),
-      });
-    }
-    let text = await fetchText(r);
-    if (r.ok) {
-      let j = null; try { j = JSON.parse(text); } catch {}
-      const err = j && typeof j === "object" && (j.error || j.type === "error" || j.success === false) ? (j.error?.message || j.message || j.msg || (typeof j.error === "string" ? j.error : "")) : null;
-      const shaped = j && typeof j === "object" && !Array.isArray(j) && err === null && (viaModels
-        ? Array.isArray(j.data) || Array.isArray(j.models)
-        : Array.isArray(j.choices) || Array.isArray(j.content) || Array.isArray(j.candidates));
-      if (shaped) return { ok: true, message: viaModels ? tz("密钥有效（OpenAI 模型清单）") : tz("密钥有效（试发一条消息）") };
-      const what = err ? redactKey(String(err), key).slice(0, 200) : (text.trim() ? redactKey(text.trim(), key).slice(0, 120) : tz("（空）"));
-      return { ok: false, message: tz("地址回了 {s}，但不是预期的格式，没法确认密钥有效：{what}", { s: r.status, what }) };
-    }
-    let msg = text.slice(0, 200);
-    try { const j = JSON.parse(text); msg = j.error?.message || j.message || msg; } catch {}
     msg = redactKey(String(msg == null ? "" : msg), key).slice(0, 200);
     return {
       ok: false,
@@ -948,8 +894,7 @@ export async function routeProviders(req, res, u, p) {
   if (req.method === "POST" && p === "/api/providers/test") {
     const b = await readJsonObj(req, res);
     if (!b) return;
-    // b 可携带表单预览值（openaiBaseUrl / previewKey / defaultModel）：直接验证当前填写的配置
-    return sendJson(res, 200, await testProvider(String(b.id || PROVIDER.id), b));
+    return sendJson(res, 200, await testProvider(String(b.id || PROVIDER.id)));
   }
   if (req.method === "GET" && p === "/api/billing") {
     return sendJson(res, 200, await billingInfo(String(u.searchParams.get("id") || PROVIDER.id)));
