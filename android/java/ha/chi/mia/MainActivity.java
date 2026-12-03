@@ -1486,8 +1486,7 @@ public class MainActivity extends Activity {
         // 本会话已经请求过系统通知权限（如首装前置弹窗），不再立刻弹引导框骚扰用户
         if (askedNotifySession) return false;
         if (nm.areNotificationsEnabled() || sp.getBoolean("askedNotifySettings", false)) return false;
-        sp.edit().putBoolean("askedNotifySettings", true).apply();
-        new android.app.AlertDialog.Builder(this)
+        android.app.AlertDialog dlg = new android.app.AlertDialog.Builder(this)
             .setTitle(Tr.t("开启通知"))
             .setMessage(Tr.t("hachimia 在后台跑任务时靠一条常驻通知保活；任务完成或需要你确认时也通过通知提醒。\n\n系统目前屏蔽了本应用的通知，去设置里打开吧。"))
             .setPositiveButton(Tr.t("去开启"), (d, w) -> {
@@ -1498,8 +1497,10 @@ public class MainActivity extends Activity {
                 }
             })
             .setNegativeButton(Tr.t("以后再说"), null)
-            .show();
-        return true;
+            .create();
+        // 真弹出来了才记「问过」：show 抛异常（Activity 正在销毁/系统拦截）就不记，以后还会再问（同 askBatteryExemption）
+        try { dlg.show(); sp.edit().putBoolean("askedNotifySettings", true).apply(); return true; }
+        catch (Exception ignored) { return false; }
     }
 
     /**
@@ -1510,9 +1511,8 @@ public class MainActivity extends Activity {
         if (getApplicationInfo().targetSdkVersion < 30 || Build.VERSION.SDK_INT < 30 || android.os.Environment.isExternalStorageManager()) return;
         SharedPreferences sp = getSharedPreferences("ui", MODE_PRIVATE);
         if (sp.getBoolean("askedAllFiles", false)) return;
-        sp.edit().putBoolean("askedAllFiles", true).apply();
         // Shizuku 授权了也先问（审查 v0.5.9 B2）：以前直接 appops 给，绕过了系统的专用同意界面
-        new android.app.AlertDialog.Builder(this)
+        android.app.AlertDialog dlg = new android.app.AlertDialog.Builder(this)
             .setTitle(Tr.t("允许访问共享存储"))
             .setMessage(Tr.t("hachimia 和其他应用交换文件（交付的 APK、截图、离线工具包）用的是 /sdcard/hachimia。这个版本的安卓要你在设置里打开「所有文件访问」才能读写它。\n\n不开也能用，只是这些文件只留在应用私有目录里。"))
             .setPositiveButton(Tr.t("去开启"), (d, w) -> {
@@ -1520,7 +1520,10 @@ public class MainActivity extends Activity {
                 catch (Exception e) { try { startActivity(new Intent("android.settings.MANAGE_ALL_FILES_ACCESS_PERMISSION")); } catch (Exception ignored) {} }
             })
             .setNegativeButton(Tr.t("以后再说"), null)
-            .show();
+            .create();
+        // 真弹出来了才记「问过」：show 抛异常（Activity 正在销毁/系统拦截）就不记，以后还会再问（同 askBatteryExemption）
+        try { dlg.show(); sp.edit().putBoolean("askedAllFiles", true).apply(); }
+        catch (Exception ignored) { /* 没弹成就不记，下次还会问 */ }
     }
 
     private boolean ping() {
@@ -2489,7 +2492,7 @@ public class MainActivity extends Activity {
                 android.widget.Button bt = d.getButton(k);
                 if (bt != null) bt.setTextColor(accent);
             }
-        } catch (Exception e) { jsDialogs = 0; cancel.run(); }
+        } catch (Exception e) { jsDialogs--; cancel.run(); }
     }
     private android.graphics.drawable.Drawable roundBg(int color) {
         android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();

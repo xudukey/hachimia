@@ -87,14 +87,12 @@ final class Consent {
         SharedPreferences p = sp(c);
         String val = p.getString("v." + name, null), sig = p.getString("s." + name, null);
         if (val == null || sig == null) return null;
-        String token = val + "\0" + sig;
-        if (token.equals(BAD_SIG.get(name))) return null;
         // 认证链与 KeyStore 验签放在锁外，避免后台状态轮询持 LOCK 阻塞主线程 showWeb()/onResume()
         Boolean verified = verify(c, name, val, sig);
         if (verified != Boolean.TRUE) {
             // 只有确定签名不对才缓存：KeyStore 一时出错（null）下次还得再试，
             // 否则一次抖动就把用户已同意的设置永久当成没同意，直到进程重启
-            if (verified == Boolean.FALSE) BAD_SIG.put(name, token);
+            if (verified == Boolean.FALSE) BAD_SIG.put(name, val + "\0" + sig);
             Log.w(TAG, name + (verified == Boolean.FALSE ? " 的签名验不过，当作没同意" : " 的签名这次核不了，当作没同意"));
             return null;
         }

@@ -449,7 +449,7 @@ int execvpe(const char *file, char *const argv[], char *const envp[]) {
             if (ac < 4096) {
                 char *sv[ac + 3]; sv[0] = (char *)"sh"; sv[1] = (char *)p;
                 for (int j = 1; j <= ac; j++) sv[j + 1] = argv[j];
-                if (ac == 0) sv[2] = 0;
+                sv[ac + 2] = 0;
                 execve(sh_path(), sv, envp);
                 e = ERRNO;
             }
@@ -550,7 +550,7 @@ int posix_spawnp(int *pid, const char *file, const void *fa, const void *at, cha
             if (ac < 4096) {
                 char *sv[ac + 3]; sv[0] = (char *)"sh"; sv[1] = (char *)p;
                 for (int j = 1; j <= ac; j++) sv[j + 1] = argv[j];
-                if (ac == 0) sv[2] = 0;
+                sv[ac + 2] = 0;
                 int se = posix_spawn(pid, sh_path(), fa, at, sv, envp);
                 if (se == 0) return 0;
             }

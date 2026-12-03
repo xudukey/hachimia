@@ -325,7 +325,7 @@ final class ShizukuSetup {
                 String st = adb(10, "-s", serial, "get-state").trim();
                 if (st.equals("device")) return serial;
                 adb(10, "disconnect", serial); log(serial + " 状态 " + st);
-                return null;
+                continue;
             }
             if (attempt < 2) {
                 List<Integer> p2 = probeLocalAdb();
@@ -585,9 +585,8 @@ final class ShizukuSetup {
         if (!prefs().getBoolean("paired", false) || Build.VERSION.SDK_INT < 30 || busy) return;
         long now = android.os.SystemClock.elapsedRealtime();
         if (pairCheckCooldownActive(pairCheckedAt, now) || wirelessOn() == 0) return;
-        pairCheckedAt = now;
         new Thread(() -> {
-            synchronized (this) { if (busy) return; busy = true; }
+            synchronized (this) { if (busy) return; busy = true; pairCheckedAt = now; }
             try {
                 List<Integer> ports = discover("_adb-tls-connect._tcp", 6000);
                 if (ports.isEmpty()) ports = probeLocalAdb();

@@ -143,10 +143,11 @@ final class Installer {
             for (; size <= 0 || part.length() < size || seg.isFile(); attempt++) {
                 try { if (size >= 2 * MIN_SEG && !noRange && (seg.isFile() || rangeOk(url))) fetchSegmented(url, part, seg, size); else { fetchRange(url, part, size); if (size <= 0) break; } }
                 catch (IOException e) {
-                    // 残留 .part.seg 但来源不认 Range（回 200）：fetchSegmented 每段都要求 206，会永远失败。
-                    // 删掉分段状态，退回单线 fetchRange，别让更新永久卡住（审查 11-05）
+                    // 残留 .part.seg 但来源不认 Range（回的是整包 200，不是 206 分段）：fetchSegmented 每段都要求 206，会永远失败。
+                    // 删掉分段状态，退回单线 fetchRange，别让更新永久卡住（审查 11-05）。
+                    // 4xx/5xx 只是暂时出错：.part 留着接着续传，不算「不认 Range」，也别把进度抹掉（BUG-1）
                     String em = String.valueOf(e.getMessage());
-                    if (!noRange && seg.isFile() && em.startsWith("HTTP ") && !em.startsWith("HTTP 206")) { noRange = true; seg.delete(); part.delete(); continue; }
+                    if (!noRange && seg.isFile() && em.startsWith("HTTP 200")) { noRange = true; seg.delete(); part.delete(); continue; }
                     String next = left.peek();
                     if (next != null && attempt < 12) {      // 出一次错就换下一个，换下来的排到队尾，轮着来
                         ui.step("  " + Tr.f("{0} 下载不顺（{1}），改从 {2} 续传…", host(url), e.getMessage(), host(next)));

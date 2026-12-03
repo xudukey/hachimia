@@ -244,7 +244,19 @@ public final class Share extends ContentProvider {
         dir.mkdirs();
         File[] old = dir.listFiles();
         long cutoff = System.currentTimeMillis() - 10 * 60_000L;
-        if (old != null) for (File o : old) if (o.getName().startsWith("hachimia-logs-") && o.lastModified() < cutoff) o.delete();
+        // 刚打包交出去的那份（创建时间最新的）接收方可能还没来得及打开，删了它对方拿到的是 FileNotFoundException：
+        // 只清更旧的，最新的一份留着——pruning 照旧，只是不碰在途的分享
+        if (old != null) {
+            File newest = null;
+            for (File o : old) {
+                if (!o.getName().startsWith("hachimia-logs-")) continue;
+                if (newest == null || o.lastModified() > newest.lastModified()) newest = o;
+            }
+            for (File o : old) {
+                if (o == newest) continue;
+                if (o.getName().startsWith("hachimia-logs-") && o.lastModified() < cutoff) o.delete();
+            }
+        }
         String stamp = new SimpleDateFormat("yyyyMMdd-HHmmss-SSS", Locale.ROOT).format(new Date());
         File out = new File(dir, "hachimia-logs-" + stamp + ".zip");
         JSONObject parts = new JSONObject();

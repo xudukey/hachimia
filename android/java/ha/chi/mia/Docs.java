@@ -13,8 +13,10 @@ import android.webkit.MimeTypeMap;
 import java.io.File;
 import java.io.FileNotFoundException;
 import java.util.ArrayList;
+import java.util.ArrayDeque;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.Deque;
 import java.util.List;
 import java.util.Locale;
 
@@ -109,16 +111,26 @@ public final class Docs extends DocumentsProvider {
         } catch (java.io.IOException ignored) { /* 悬空链接：交给后面存在性 / 越界检查 */ }
     }
 
-    /** 目录树内是否包含敏感文件/目录（供删/改名拦截：改名父目录会把受保护文件带走并绕过路径名匹配）。 */
+    /** 目录树内是否包含敏感文件/目录（供删/改名拦截：改名父目录会把受保护文件带走并绕过路径名匹配）。
+     *  显式栈迭代遍历：深树不再在 binder 线程上 StackOverflowError。语义与原递归一致——不跟软链接、列目录
+     *  失败（I/O 错误）照旧按「不含敏感」处理；不设深度/数量上限，敏感项一个不放过（改名父目录照样拦得住）。 */
     static boolean containsSensitive(File f) {
         if (f == null) return false;
         if (sensitive(f)) return true;
         try { if (sensitive(f.getCanonicalFile())) return true; } catch (java.io.IOException ignored) {}
         if (isSymlink(f) || !f.isDirectory()) return false;
-        File[] kids = f.listFiles();
-        if (kids == null) return false;
-        for (File k : kids) {
-            if (containsSensitive(k)) return true;
+        Deque<File> stack = new ArrayDeque<>();
+        stack.push(f);
+        while (!stack.isEmpty()) {
+            File dir = stack.pop();
+            if (isSymlink(dir) || !dir.isDirectory()) continue;   // 原递归入口的同一道闸：软链接不跟
+            File[] kids = dir.listFiles();
+            if (kids == null) return false;
+            for (File k : kids) {
+                if (sensitive(k)) return true;
+                try { if (sensitive(k.getCanonicalFile())) return true; } catch (java.io.IOException ignored) {}
+                if (!isSymlink(k) && k.isDirectory()) stack.push(k);
+            }
         }
         return false;
     }
@@ -323,7 +335,7 @@ public final class Docs extends DocumentsProvider {
         throw new FileNotFoundException("越界：" + docId);
     }
 
-    private String realHomeCache;
+    private volatile String realHomeCache;
     private String realHome() throws Exception {
         if (realHomeCache != null) return realHomeCache;
         try (ParcelFileDescriptor d = ParcelFileDescriptor.open(home, ParcelFileDescriptor.MODE_READ_ONLY)) {

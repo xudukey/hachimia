@@ -108,7 +108,8 @@ final class Usb {
         if (!ask(c, m, d, req.optLong("timeout", 60))) { reply(out, new JSONObject().put("ok", false).put("message", Tr.t("USB 授权被拒绝或超时（请在弹出的系统对话框里点「确定」）"))); return; }
         UsbDeviceConnection conn = m.openDevice(d);
         if (conn == null) { reply(out, new JSONObject().put("ok", false).put("message", Tr.t("openDevice 失败（设备被别的应用占着？）"))); return; }
-        try (ParcelFileDescriptor pfd = ParcelFileDescriptor.fromFd(conn.getFileDescriptor())) {
+        try {
+            ParcelFileDescriptor pfd = ParcelFileDescriptor.fromFd(conn.getFileDescriptor());
             sock.setFileDescriptorsForSend(new FileDescriptor[] { pfd.getFileDescriptor() });
             reply(out, describe(m, d).put("ok", true));
         } finally {
