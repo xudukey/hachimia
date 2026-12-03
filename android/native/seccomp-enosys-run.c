@@ -251,9 +251,10 @@ static int set_return_enosys(pid_t pid) {
 #ifdef PTRACE_GET_SYSCALL_INFO
     struct ptrace_syscall_info sci;
     memset(&sci, 0, sizeof sci);
-    if (ptrace(PTRACE_GET_SYSCALL_INFO, pid, (void *)(long)sizeof sci, &sci) > 0) {
-        if (sci.arch != AUDIT_ARCH_AARCH64) return -1;
+    if (ptrace(PTRACE_GET_SYSCALL_INFO, pid, (void *)(long)sizeof sci, &sci) != 0) {
+        return -1;
     }
+    if (sci.arch != AUDIT_ARCH_AARCH64) return -1;
 #endif
     struct arm64_regs regs;
     struct iovec iov;

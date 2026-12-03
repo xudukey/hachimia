@@ -665,7 +665,7 @@ public class A11y extends AccessibilityService {
         java.io.File[] old = dir.listFiles();
         if (old != null && old.length >= 20) {          // 只留最近 20 张
             java.util.Arrays.sort(old, (x, y) -> Long.compare(x.lastModified(), y.lastModified()));
-            for (int i = 0; i < old.length - 19; i++) old[i].delete();
+            for (int i = 0; i < old.length - 20; i++) old[i].delete();
         }
         java.io.File f = new java.io.File(dir, "screen-" + System.currentTimeMillis() + ".jpg");
         try (java.io.FileOutputStream fo = new java.io.FileOutputStream(f)) { fo.write(jpg); }

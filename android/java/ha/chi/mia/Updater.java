@@ -130,7 +130,31 @@ final class Updater {
                 f.delete();
                 prefs().edit().remove("devkitStaged").apply();
             }
-        } catch (Exception ignored) { prefs().edit().remove("devkitStaged").apply(); }
+        } catch (Exception ignored) {
+            // 暂存记录读不出来（JSON 坏了 / 读一半出错）：落盘的暂存文件也一并删掉，别留几百 MB 孤儿（BUG-3）
+            try {
+                JSONObject st = new JSONObject(prefs().getString("devkitStaged", "{}"));
+                File f = new File(st.optString("file", "/nonexistent"));
+                f.delete();
+                new File(f.getPath() + ".part").delete();
+                new File(f.getPath() + ".part.seg").delete();
+                new File(f.getPath() + ".sha256").delete();
+                if (st.has("modSha") && f.isFile()) {
+                    // 模块化：分块包的名字记在 modules.json 里，跟着一起删
+                    JSONArray all = new JSONObject(new String(java.nio.file.Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8)).optJSONArray("modules");
+                    for (int i = 0; all != null && i < all.length(); i++) {
+                        JSONObject gz = all.optJSONObject(i) == null ? null : all.optJSONObject(i).optJSONObject("gz");
+                        if (gz == null) continue;
+                        String fn = gz.optString("file");
+                        if (fn.isEmpty()) continue;
+                        new File(env.files, fn).delete();
+                        new File(env.files, fn + ".part").delete();
+                        new File(env.files, fn + ".part.seg").delete();
+                    }
+                }
+            } catch (Exception ignored2) {}
+            prefs().edit().remove("devkitStaged").apply();
+        }
         // 上次下好、还没装的 APK：通知能活过进程，用户点通知冷启动时不能因为内存状态没了就拒绝安装（#123-2）
         try {
             JSONObject st = new JSONObject(prefs().getString("appStaged", "{}"));
@@ -148,7 +172,12 @@ final class Updater {
                 f.delete();
                 prefs().edit().remove("appStaged").apply();
             }
-        } catch (Exception ignored) {}
+        } catch (Exception ignored) {
+            // 记录读不出来：待装的 APK 也删掉，别留孤儿（BUG-3）
+            try { new File(new JSONObject(prefs().getString("appStaged", "{}")).optString("file", "/nonexistent")).delete(); }
+            catch (Exception ignored2) {}
+            prefs().edit().remove("appStaged").apply();
+        }
         sweepOldApks();
         syncAutoMarker();
     }

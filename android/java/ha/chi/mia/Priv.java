@@ -157,13 +157,15 @@ final class Priv {
             gen0 = verifyGen;
         }
         boolean ok = false;
+        boolean fresh = false;   // 校验期间被 invalidateVerified 作废过：这一轮结果不许对外返回（BUG-2）
         try {
             String[] r = runProcessWithTimeout(new String[]{"/system/bin/id", "-u"}, 3000);
             ok = "0".equals(r[0]) && (r[1].equals("2000") || r[1].equals("0"));
         } catch (Throwable t) { ok = false; }
         finally {
             synchronized (VERIFY_LOCK) {
-                if (verifyGen == gen0) {
+                fresh = verifyGen == gen0;
+                if (fresh) {
                     verifiedOk = ok;
                     verifiedAt = monoMs();
                 }
@@ -171,7 +173,7 @@ final class Priv {
                 VERIFY_LOCK.notifyAll();
             }
         }
-        return ok;
+        return ok && fresh;
     }
 
     /**

@@ -128,9 +128,13 @@ final class AppFiles {
                 markSeen(c);
                 return new SyncResult(SyncResult.OK, null, null);
             }
+            boolean firstInstall = !deployed;
             runDeploy(c, app, beforeDeploy, afterDeploy);
             if (upd != null) noteUpdated(upd);
             markSeen(c);
+            // 全新安装：lastUpdateTime 在 24 小时窗口内，updatedFrom() 会误判成升级，但盘上本来什么都没有，
+            // 必须按 FIRST_INSTALL 处理——与另一支的 !deployed 检查对齐
+            if (firstInstall) return new SyncResult(SyncResult.FIRST_INSTALL, want, null);
             return new SyncResult(upd != null ? SyncResult.UPDATED : SyncResult.FIRST_INSTALL, upd != null ? upd : want, null);
         }
         if (!deployed) {
